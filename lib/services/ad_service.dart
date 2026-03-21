@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -24,7 +25,8 @@ class AdService {
   int _quoteViewCount = 0;
   static const int _interstitialFrequency = 5;
 
-  bool get isBannerAdLoaded => hideAdsForScreenshots ? false : _isBannerAdLoaded;
+  bool get isBannerAdLoaded =>
+      hideAdsForScreenshots ? false : _isBannerAdLoaded;
   bool get isInterstitialAdLoaded => _isInterstitialAdLoaded;
   bool get isRewardedAdLoaded => _isRewardedAdLoaded;
   BannerAd? get bannerAd => _bannerAd;
@@ -34,6 +36,13 @@ class AdService {
     if (!Platform.isAndroid && !Platform.isIOS) {
       debugPrint('AdService: Ads not supported on this platform');
       return;
+    }
+
+    // Request ATT permission on iOS before initializing ads
+    if (Platform.isIOS) {
+      final status =
+          await AppTrackingTransparency.requestTrackingAuthorization();
+      debugPrint('AdService: ATT status: $status');
     }
 
     await MobileAds.instance.initialize();
@@ -94,7 +103,9 @@ class AdService {
               loadInterstitialAd();
             },
             onAdFailedToShowFullScreenContent: (ad, error) {
-              debugPrint('AdService: Interstitial ad failed to show: ${error.message}');
+              debugPrint(
+                'AdService: Interstitial ad failed to show: ${error.message}',
+              );
               ad.dispose();
               _isInterstitialAdLoaded = false;
               loadInterstitialAd();
@@ -102,7 +113,9 @@ class AdService {
           );
         },
         onAdFailedToLoad: (error) {
-          debugPrint('AdService: Interstitial ad failed to load: ${error.message}');
+          debugPrint(
+            'AdService: Interstitial ad failed to load: ${error.message}',
+          );
           _isInterstitialAdLoaded = false;
           // Retry loading after delay
           Future.delayed(const Duration(seconds: 30), loadInterstitialAd);
@@ -172,7 +185,9 @@ class AdService {
 
     await _rewardedAd!.show(
       onUserEarnedReward: (ad, reward) {
-        debugPrint('AdService: User earned reward: ${reward.amount} ${reward.type}');
+        debugPrint(
+          'AdService: User earned reward: ${reward.amount} ${reward.type}',
+        );
         onRewarded(reward.amount.toInt());
       },
     );
