@@ -68,6 +68,11 @@ const Map<String, String> arStrings = {
   'oneTime': 'دفعة واحدة',
   'popular': 'الأكثر شعبية',
   'save44': 'وفر 44%',
+  'watchAdForPremium': 'شاهد إعلان للوصول المجاني',
+  'watchAdDescription': 'شاهد فيديو قصير لفتح الميزات المميزة لمدة 30 دقيقة',
+  'watchAdButton': 'شاهد الإعلان',
+  'adNotReady': 'الإعلان غير جاهز حالياً. حاول مرة أخرى لاحقاً.',
+  'tempPremiumGranted': 'تم فتح النسخة المميزة لمدة 30 دقيقة!',
 
   // Messages
   'noFavorites': 'لا توجد مفضلات بعد',

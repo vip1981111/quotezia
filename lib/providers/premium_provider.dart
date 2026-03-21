@@ -62,6 +62,17 @@ class PremiumProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Grant temporary premium after watching a rewarded ad
+  Future<void> grantTemporaryPremium() async {
+    _isLoading = true;
+    notifyListeners();
+
+    await _premiumService.grantTemporaryPremium();
+
+    _isLoading = false;
+    notifyListeners();
+  }
+
   // For testing - simulate purchase
   Future<void> simulatePurchase() async {
     _isLoading = true;

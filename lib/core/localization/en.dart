@@ -68,6 +68,12 @@ const Map<String, String> enStrings = {
   'oneTime': 'one-time',
   'popular': 'POPULAR',
   'save44': 'Save 44%',
+  'watchAdForPremium': 'Watch Ad for Free Access',
+  'watchAdDescription':
+      'Watch a short video to unlock premium features for 30 minutes',
+  'watchAdButton': 'Watch Ad',
+  'adNotReady': 'Ad is not ready yet. Please try again later.',
+  'tempPremiumGranted': 'Premium unlocked for 30 minutes!',
 
   // Messages
   'noFavorites': 'No favorites yet',

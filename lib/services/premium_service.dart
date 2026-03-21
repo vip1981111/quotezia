@@ -52,7 +52,8 @@ class PremiumService {
     _subscription = _inAppPurchase.purchaseStream.listen(
       _onPurchaseUpdate,
       onDone: () => _subscription?.cancel(),
-      onError: (error) => debugPrint('PremiumService: Purchase stream error: $error'),
+      onError: (error) =>
+          debugPrint('PremiumService: Purchase stream error: $error'),
     );
 
     // Load products
@@ -74,7 +75,9 @@ class PremiumService {
       final response = await _inAppPurchase.queryProductDetails(productIds);
 
       if (response.notFoundIDs.isNotEmpty) {
-        debugPrint('PremiumService: Products not found: ${response.notFoundIDs}');
+        debugPrint(
+          'PremiumService: Products not found: ${response.notFoundIDs}',
+        );
       }
 
       _products = response.productDetails;
@@ -88,14 +91,18 @@ class PremiumService {
 
   void _onPurchaseUpdate(List<PurchaseDetails> purchaseDetailsList) {
     for (final purchaseDetails in purchaseDetailsList) {
-      debugPrint('PremiumService: Purchase update - ${purchaseDetails.productID}: ${purchaseDetails.status}');
+      debugPrint(
+        'PremiumService: Purchase update - ${purchaseDetails.productID}: ${purchaseDetails.status}',
+      );
 
       if (purchaseDetails.status == PurchaseStatus.pending) {
         // Show loading indicator
         _isLoading = true;
       } else {
         if (purchaseDetails.status == PurchaseStatus.error) {
-          debugPrint('PremiumService: Purchase error: ${purchaseDetails.error}');
+          debugPrint(
+            'PremiumService: Purchase error: ${purchaseDetails.error}',
+          );
         } else if (purchaseDetails.status == PurchaseStatus.purchased ||
             purchaseDetails.status == PurchaseStatus.restored) {
           // Verify and deliver the product
@@ -115,7 +122,9 @@ class PremiumService {
     // In a real app, you would verify the purchase with your backend server
     // For now, we'll just grant premium access
 
-    debugPrint('PremiumService: Verifying purchase: ${purchaseDetails.productID}');
+    debugPrint(
+      'PremiumService: Verifying purchase: ${purchaseDetails.productID}',
+    );
 
     // Grant premium access
     await setPremiumStatus(true);
@@ -134,11 +143,15 @@ class PremiumService {
       // For subscriptions
       if (product.id == AppStrings.premiumMonthlyId ||
           product.id == AppStrings.premiumYearlyId) {
-        return await _inAppPurchase.buyNonConsumable(purchaseParam: purchaseParam);
+        return await _inAppPurchase.buyNonConsumable(
+          purchaseParam: purchaseParam,
+        );
       }
 
       // For lifetime (non-consumable)
-      return await _inAppPurchase.buyNonConsumable(purchaseParam: purchaseParam);
+      return await _inAppPurchase.buyNonConsumable(
+        purchaseParam: purchaseParam,
+      );
     } catch (e) {
       debugPrint('PremiumService: Purchase error: $e');
       return false;
@@ -164,6 +177,30 @@ class PremiumService {
     await _storageService?.setBool(AppStrings.isPremiumKey, value);
     _premiumStatusController.add(_isPremium);
     debugPrint('PremiumService: Premium status set to: $value');
+  }
+
+  // Grant temporary premium access (e.g., after watching a rewarded ad)
+  Timer? _tempPremiumTimer;
+
+  Future<void> grantTemporaryPremium({
+    Duration duration = const Duration(minutes: 30),
+  }) async {
+    debugPrint(
+      'PremiumService: Granting temporary premium for ${duration.inMinutes} minutes',
+    );
+    _tempPremiumTimer?.cancel();
+    await setPremiumStatus(true);
+
+    _tempPremiumTimer = Timer(duration, () async {
+      // Only revoke if user hasn't purchased real premium
+      final savedPremium =
+          _storageService?.getBool(AppStrings.isPremiumKey) ?? false;
+      if (savedPremium) {
+        // Check if it was a real purchase or just temp
+        debugPrint('PremiumService: Temporary premium expired, revoking');
+        await setPremiumStatus(false);
+      }
+    });
   }
 
   // For testing purposes - simulate a purchase

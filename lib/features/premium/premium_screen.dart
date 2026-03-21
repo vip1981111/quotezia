@@ -7,6 +7,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../providers/premium_provider.dart';
+import '../../services/ad_service.dart';
 
 class PremiumScreen extends StatelessWidget {
   const PremiumScreen({super.key});
@@ -34,9 +35,9 @@ class PremiumScreen extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               l10n.unlockPremium,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
@@ -83,9 +84,9 @@ class PremiumScreen extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               'Purchase Failed',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
@@ -110,14 +111,15 @@ class PremiumScreen extends StatelessWidget {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(),
-      ),
+      builder: (context) => const Center(child: CircularProgressIndicator()),
     );
   }
 
   // Get product by ID from the loaded products
-  ProductDetails? _getProductById(List<ProductDetails> products, String productId) {
+  ProductDetails? _getProductById(
+    List<ProductDetails> products,
+    String productId,
+  ) {
     try {
       return products.firstWhere((p) => p.id == productId);
     } catch (e) {
@@ -161,7 +163,9 @@ class PremiumScreen extends StatelessWidget {
         SnackBar(
           content: const Text('Purchase was cancelled or failed'),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
     }
@@ -187,7 +191,50 @@ class PremiumScreen extends StatelessWidget {
                 : 'No previous purchases found',
           ),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleWatchAd(
+    BuildContext context,
+    PremiumProvider premiumProvider,
+    AppLocalizations l10n,
+  ) async {
+    final adService = AdService();
+
+    if (!adService.isRewardedAdLoaded) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.adNotReady),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    final shown = await adService.showRewardedAd(
+      onRewarded: (amount) async {
+        await premiumProvider.grantTemporaryPremium();
+      },
+    );
+
+    if (shown && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.tempPremiumGranted),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
     }
@@ -200,9 +247,18 @@ class PremiumScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Get real prices from products if available
-    final monthlyProduct = _getProductById(premiumProvider.products, AppStrings.premiumMonthlyId);
-    final yearlyProduct = _getProductById(premiumProvider.products, AppStrings.premiumYearlyId);
-    final lifetimeProduct = _getProductById(premiumProvider.products, AppStrings.premiumLifetimeId);
+    final monthlyProduct = _getProductById(
+      premiumProvider.products,
+      AppStrings.premiumMonthlyId,
+    );
+    final yearlyProduct = _getProductById(
+      premiumProvider.products,
+      AppStrings.premiumYearlyId,
+    );
+    final lifetimeProduct = _getProductById(
+      premiumProvider.products,
+      AppStrings.premiumLifetimeId,
+    );
 
     final monthlyPrice = monthlyProduct?.price ?? '\$2.99';
     final yearlyPrice = yearlyProduct?.price ?? '\$19.99';
@@ -210,9 +266,7 @@ class PremiumScreen extends StatelessWidget {
 
     if (premiumProvider.isPremium) {
       return Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.premium),
-        ),
+        appBar: AppBar(title: Text(l10n.premium)),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -235,15 +289,15 @@ class PremiumScreen extends StatelessWidget {
               Text(
                 'You are Premium!',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                  fontWeight: FontWeight.bold,
+                ),
               ).animate().fadeIn(delay: 200.ms),
               const SizedBox(height: 8),
               Text(
                 'Enjoy all premium features',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
-                    ),
+                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                ),
               ).animate().fadeIn(delay: 300.ms),
             ],
           ),
@@ -252,9 +306,7 @@ class PremiumScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.premium),
-      ),
+      appBar: AppBar(title: Text(l10n.premium)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -264,10 +316,7 @@ class PremiumScreen extends StatelessWidget {
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [
-                    AppColors.primary,
-                    AppColors.primaryLight,
-                  ],
+                  colors: [AppColors.primary, AppColors.primaryLight],
                 ),
                 shape: BoxShape.circle,
               ),
@@ -282,9 +331,9 @@ class PremiumScreen extends StatelessWidget {
             // Title
             Text(
               l10n.unlockPremium,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ).animate().fadeIn(delay: 200.ms),
             const SizedBox(height: 32),
@@ -311,7 +360,118 @@ class PremiumScreen extends StatelessWidget {
               description: l10n.exclusiveCategoriesDescription,
             ).animate().fadeIn(delay: 600.ms).slideX(begin: -0.2),
 
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
+
+            // Watch Ad for Temporary Premium
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.primary.withValues(alpha: 0.1),
+                    AppColors.primaryLight.withValues(alpha: 0.05),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.3),
+                ),
+              ),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.play_circle_fill,
+                          color: AppColors.primary,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.watchAdForPremium,
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              l10n.watchAdDescription,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: isDark
+                                        ? Colors.grey[400]
+                                        : Colors.grey[600],
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: premiumProvider.isLoading
+                          ? null
+                          : () =>
+                                _handleWatchAd(context, premiumProvider, l10n),
+                      icon: const Icon(Icons.videocam, size: 20),
+                      label: Text(l10n.watchAdButton),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ).animate().fadeIn(delay: 650.ms).slideY(begin: 0.2),
+
+            const SizedBox(height: 24),
+
+            // Divider with "or subscribe" text
+            Row(
+              children: [
+                Expanded(
+                  child: Divider(
+                    color: isDark ? Colors.grey[700] : Colors.grey[300],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    'OR',
+                    style: TextStyle(
+                      color: isDark ? Colors.grey[500] : Colors.grey[400],
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Divider(
+                    color: isDark ? Colors.grey[700] : Colors.grey[300],
+                  ),
+                ),
+              ],
+            ).animate().fadeIn(delay: 680.ms),
+
+            const SizedBox(height: 24),
 
             // Show message if products not available
             if (premiumProvider.products.isEmpty && !premiumProvider.isLoading)
@@ -321,11 +481,17 @@ class PremiumScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.orange.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+                  border: Border.all(
+                    color: Colors.orange.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline, color: Colors.orange, size: 20),
+                    const Icon(
+                      Icons.info_outline,
+                      color: Colors.orange,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -429,10 +595,7 @@ class _FeatureItem extends StatelessWidget {
               color: AppColors.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              icon,
-              color: AppColors.primary,
-            ),
+            child: Icon(icon, color: AppColors.primary),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -441,9 +604,9 @@ class _FeatureItem extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 Text(
                   description,
@@ -509,9 +672,8 @@ class _PricingCard extends StatelessWidget {
                         children: [
                           Text(
                             title,
-                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            style: Theme.of(context).textTheme.bodyLarge
+                                ?.copyWith(fontWeight: FontWeight.bold),
                           ),
                           if (isPopular && popularLabel != null) ...[
                             const SizedBox(width: 8),
@@ -539,7 +701,9 @@ class _PricingCard extends StatelessWidget {
                             Text(
                               '(Coming Soon)',
                               style: TextStyle(
-                                color: isDark ? Colors.grey[500] : Colors.grey[600],
+                                color: isDark
+                                    ? Colors.grey[500]
+                                    : Colors.grey[600],
                                 fontSize: 11,
                               ),
                             ),
@@ -562,14 +726,10 @@ class _PricingCard extends StatelessWidget {
                   children: [
                     Text(
                       price,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-                    Text(
-                      period,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                    Text(period, style: Theme.of(context).textTheme.bodySmall),
                   ],
                 ),
               ],
