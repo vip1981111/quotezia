@@ -2,7 +2,7 @@ name: quotezia
 description: "Quotezia - Your daily inspiration app"
 publish_to: 'none'
 
-version: 1.0.1+7
+version: 1.0.2+8
 
 environment:
   sdk: ^3.10.3
